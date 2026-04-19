@@ -77,12 +77,13 @@ ENV FESTIVEX_DEMO_MODE=1 \
 
 # Cloud Run injects PORT (default 8080). We run:
 #   - Backend on 8000 (internal)
-#   - Frontend on $PORT (external), proxying /api/* → backend via next.config.mjs
+#   - Frontend on $PORT (external), proxying /api/* -> backend via next.config.mjs
 ENV PORT=8080
 
 # ── Startup script ──
+# IMPORTANT: strip Windows CRLF line endings so /bin/sh doesn't choke
 COPY start-docker.sh /app/start-docker.sh
-RUN chmod +x /app/start-docker.sh
+RUN sed -i 's/\r$//' /app/start-docker.sh && chmod +x /app/start-docker.sh
 
 EXPOSE 8080
 CMD ["/app/start-docker.sh"]
