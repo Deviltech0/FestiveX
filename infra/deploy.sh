@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # =====================================================================
-# OptimFlow — one-shot Cloud Run deployment.
+# FestiveX — one-shot Cloud Run deployment.
 #
 # Usage:
-#   export PROJECT=my-gcp-project
+#   export PROJECT=festivex-ddfa9
 #   export REGION=asia-south1                       # optional, default asia-south1
 #   export GOOGLE_API_KEY=AIza...                   # optional; without it agents fall back
 #   bash infra/deploy.sh
@@ -20,14 +20,14 @@
 # =====================================================================
 set -euo pipefail
 
-: "${PROJECT:?Please set PROJECT to your GCP project id, e.g. export PROJECT=my-project-123}"
+: "${PROJECT:?Please set PROJECT to your GCP project id, e.g. export PROJECT=festivex-ddfa9}"
 REGION="${REGION:-asia-south1}"
-SA_NAME="optimflow-runtime"
+SA_NAME="festivex-runtime"
 SA_EMAIL="${SA_NAME}@${PROJECT}.iam.gserviceaccount.com"
-REGISTRY="${REGION}-docker.pkg.dev/${PROJECT}/optimflow"
-JWT_SECRET_NAME="optimflow-jwt"
+REGISTRY="${REGION}-docker.pkg.dev/${PROJECT}/festivex"
+JWT_SECRET_NAME="festivex-jwt"
 
-say() { echo -e "\n\033[1;36m[optimflow-deploy]\033[0m $*"; }
+say() { echo -e "\n\033[1;36m[festivex-deploy]\033[0m $*"; }
 
 gcloud config set project "${PROJECT}" >/dev/null
 
@@ -42,18 +42,21 @@ gcloud services enable \
   iamcredentials.googleapis.com \
   firebase.googleapis.com \
   fcm.googleapis.com \
+  monitoring.googleapis.com \
+  bigquery.googleapis.com \
   --quiet
 
-say "2/8  Creating Artifact Registry repo 'optimflow' in ${REGION}..."
-gcloud artifacts repositories create optimflow \
+say "2/8  Creating Artifact Registry repo 'festivex' in ${REGION}..."
+gcloud artifacts repositories create festivex \
   --repository-format=docker --location="${REGION}" \
-  --description="OptimFlow images" --quiet 2>/dev/null || echo "(already exists)"
+  --description="FestiveX container images" --quiet 2>/dev/null || echo "(already exists)"
 
 say "3/8  Creating runtime service account..."
 gcloud iam service-accounts create "${SA_NAME}" \
-  --display-name="OptimFlow runtime" --quiet 2>/dev/null || echo "(already exists)"
+  --display-name="FestiveX runtime" --quiet 2>/dev/null || echo "(already exists)"
 
-for role in cloudtrace.agent logging.logWriter secretmanager.secretAccessor; do
+for role in cloudtrace.agent logging.logWriter secretmanager.secretAccessor \
+            monitoring.metricWriter bigquery.dataEditor aiplatform.user; do
   gcloud projects add-iam-policy-binding "${PROJECT}" \
     --member="serviceAccount:${SA_EMAIL}" \
     --role="roles/${role}" --condition=None --quiet >/dev/null
@@ -74,13 +77,6 @@ gcloud secrets add-iam-policy-binding "${JWT_SECRET_NAME}" \
 
 say "5/8  Building backend image..."
 gcloud builds submit . \
-  --tag "${REGISTRY}/backend" \
-  --region="${REGION}" \
-  --gcs-log-dir="gs://${PROJECT}_cloudbuild/logs" \
-  -- \
-  -f infra/Dockerfile.backend \
-  2>/dev/null || \
-gcloud builds submit . --tag "${REGISTRY}/backend" \
   --config=<(cat <<EOF
 steps:
 - name: gcr.io/cloud-builders/docker
@@ -95,14 +91,14 @@ if [[ -n "${GOOGLE_API_KEY:-}" ]]; then
   EXTRA_ENV="--set-env-vars=GOOGLE_API_KEY=${GOOGLE_API_KEY}"
 fi
 
-gcloud run deploy optimflow-backend \
+gcloud run deploy festivex-backend \
   --image="${REGISTRY}/backend" \
   --region="${REGION}" \
   --platform=managed \
   --allow-unauthenticated \
   --service-account="${SA_EMAIL}" \
-  --set-secrets="OPTIMFLOW_JWT_SECRET=${JWT_SECRET_NAME}:latest" \
-  --set-env-vars="GOOGLE_CLOUD_PROJECT=${PROJECT}" \
+  --set-secrets="FESTIVEX_JWT_SECRET=${JWT_SECRET_NAME}:latest" \
+  --set-env-vars="GOOGLE_CLOUD_PROJECT=${PROJECT},FESTIVEX_DEMO_MODE=1,FESTIVEX_GEMINI_MODEL=${FESTIVEX_GEMINI_MODEL:-gemini-3-flash-preview}" \
   ${EXTRA_ENV} \
   --timeout=3600 \
   --session-affinity \
@@ -110,7 +106,7 @@ gcloud run deploy optimflow-backend \
   --min-instances=1 --max-instances=10 \
   --quiet
 
-BACKEND_URL="$(gcloud run services describe optimflow-backend --region="${REGION}" --format='value(status.url)')"
+BACKEND_URL="$(gcloud run services describe festivex-backend --region="${REGION}" --format='value(status.url)')"
 say "Backend deployed: ${BACKEND_URL}"
 
 WS_URL="${BACKEND_URL/https/wss}/ws"
@@ -128,6 +124,8 @@ steps:
   - NEXT_PUBLIC_API_URL=${BACKEND_URL}
   - --build-arg
   - NEXT_PUBLIC_WS_URL=${WS_URL}
+  - --build-arg
+  - NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY:-}
   - -t
   - ${REGISTRY}/frontend
   - .
@@ -136,7 +134,7 @@ EOF
 )
 
 say "Deploying frontend to Cloud Run..."
-gcloud run deploy optimflow-frontend \
+gcloud run deploy festivex-frontend \
   --image="${REGISTRY}/frontend" \
   --region="${REGION}" \
   --platform=managed \
@@ -146,15 +144,17 @@ gcloud run deploy optimflow-frontend \
   --min-instances=0 --max-instances=10 \
   --quiet
 
-FRONTEND_URL="$(gcloud run services describe optimflow-frontend --region="${REGION}" --format='value(status.url)')"
+FRONTEND_URL="$(gcloud run services describe festivex-frontend --region="${REGION}" --format='value(status.url)')"
 
 say "8/8  Updating backend CORS to allow ${FRONTEND_URL}..."
-gcloud run services update optimflow-backend \
+gcloud run services update festivex-backend \
   --region="${REGION}" \
-  --update-env-vars="OPTIMFLOW_CORS_ORIGINS=${FRONTEND_URL}" \
+  --update-env-vars="FESTIVEX_CORS_ORIGINS=${FRONTEND_URL}" \
   --quiet
 
 echo
+echo "=================================================================="
+echo "  FestiveX Deployment Complete!"
 echo "=================================================================="
 echo "  Backend   : ${BACKEND_URL}"
 echo "  Frontend  : ${FRONTEND_URL}"

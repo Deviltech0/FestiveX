@@ -1,6 +1,6 @@
 @echo off
 REM =====================================================================
-REM OptimFlow — one-click Cloud Run deployment.
+REM FestiveX - one-click Cloud Run deployment.
 REM Thin wrapper that sets env vars and invokes infra\deploy.ps1.
 REM
 REM Usage (from repo root):
@@ -15,7 +15,7 @@ set "ROOT=%~dp0"
 REM --- gcloud on PATH? --------------------------------------------------
 where gcloud >nul 2>&1
 if errorlevel 1 (
-    echo [optimflow-deploy] ERROR: gcloud CLI not found on PATH.
+    echo [festivex-deploy] ERROR: gcloud CLI not found on PATH.
     echo Install from https://cloud.google.com/sdk/docs/install, then run 'gcloud init'.
     exit /b 1
 )
@@ -27,7 +27,7 @@ if not "%~1"=="" (
     for /f "usebackq tokens=*" %%P in (`gcloud config get-value project 2^>nul`) do set "PROJECT=%%P"
 )
 if not defined PROJECT (
-    echo [optimflow-deploy] ERROR: no GCP project set.
+    echo [festivex-deploy] ERROR: no GCP project set.
     echo Run 'gcloud config set project YOUR-PROJECT-ID' or pass it as arg 1.
     exit /b 1
 )
@@ -49,34 +49,31 @@ if not defined GOOGLE_API_KEY (
 )
 
 echo.
-echo [optimflow-deploy] PROJECT  = %PROJECT%
-echo [optimflow-deploy] REGION   = %REGION%
+echo [festivex-deploy] PROJECT  = %PROJECT%
+echo [festivex-deploy] REGION   = %REGION%
 if defined GOOGLE_API_KEY (
-    echo [optimflow-deploy] Gemini   = enabled
+    echo [festivex-deploy] Gemini   = enabled
 ) else (
-    echo [optimflow-deploy] Gemini   = fallback (no key, agents will use deterministic mode)
+    echo [festivex-deploy] Gemini   = fallback (no key, agents will use deterministic mode)
 )
 echo.
 
 REM --- PowerShell availability check -----------------------------------
 where powershell >nul 2>&1
 if errorlevel 1 (
-    echo [optimflow-deploy] ERROR: powershell.exe not found. This is part of Windows and should exist on any Windows 10/11 machine.
+    echo [festivex-deploy] ERROR: powershell.exe not found.
     exit /b 1
 )
 
 REM --- Launch the real deploy script -----------------------------------
-REM We pipe through PowerShell's -Command so it reads the file with UTF-8
-REM semantics regardless of the active Windows codepage. This avoids the
-REM Windows-1252 mojibake trap that breaks non-ASCII chars in .ps1 files.
 powershell.exe -NoProfile -ExecutionPolicy Bypass ^
     -Command "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; & '%ROOT%infra\deploy.ps1'"
 set "RC=%ERRORLEVEL%"
 
 echo.
 if "%RC%"=="0" (
-    echo [optimflow-deploy] Deployment finished successfully.
+    echo [festivex-deploy] Deployment finished successfully.
 ) else (
-    echo [optimflow-deploy] Deployment failed with exit code %RC%.
+    echo [festivex-deploy] Deployment failed with exit code %RC%.
 )
 endlocal & exit /b %RC%

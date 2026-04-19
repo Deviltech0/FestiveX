@@ -1,3 +1,7 @@
+# =====================================================================
+# FestiveX Backend — Python 3.11 + FastAPI/Uvicorn
+# Cloud Run injects $PORT; default 8000 locally.
+# =====================================================================
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -11,6 +15,12 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY backend ./backend
 COPY pyproject.toml ./pyproject.toml
+
+# Default env for demo safety
+ENV FESTIVEX_DEMO_MODE=1 \
+    FESTIVEX_LOG_LEVEL=INFO \
+    FESTIVEX_DISABLE_METRICS=1 \
+    FESTIVEX_DISABLE_BIGQUERY=1
 
 # Cloud Run injects $PORT; default 8000 locally.
 ENV PORT=8000

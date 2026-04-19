@@ -1,0 +1,84 @@
+# ---- Version control ----
+.git
+.github
+.gitignore
+
+# ---- Python build artifacts ----
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.hypothesis
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+dist/
+build/
+*.egg-info
+*.whl
+
+# ---- Virtual environments (DO NOT ship into image) ----
+.venv
+venv
+
+# ---- Node build artifacts (rebuilt in Docker) ----
+frontend/node_modules
+frontend/.next
+frontend/coverage
+out/
+
+# ---- Secrets & credentials (NEVER bake into image) ----
+.env
+.env.local
+.env.production
+.gcp/
+credentials.json
+service-account.json
+*-firebase-adminsdk-*.json
+festivex-*.json
+*.pem
+
+# ---- Docs & meta (not needed at runtime) ----
+docs/
+*.md
+LICENSE
+AGENTS.md
+CHANGELOG.md
+CONTRIBUTING.md
+SECURITY.md
+VERIFICATION.md
+README.md
+
+# ---- Editor & OS ----
+.vscode
+.idea
+*.log
+*.swp
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Tests & CI (not needed in production image) ----
+tests/
+backend/tests/
+frontend/e2e/
+frontend/vitest.config.ts
+frontend/playwright.config.ts
+.pre-commit-config.yaml
+.lighthouserc.json
+commitlint.config.js
+.editorconfig
+Makefile
+scripts/
+infra/terraform/
+
+# ---- Deploy scripts (not needed inside container) ----
+deploy.bat
+start.bat
+verify.ps1
+infra/deploy.ps1
+infra/deploy.sh

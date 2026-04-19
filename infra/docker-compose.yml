@@ -1,12 +1,23 @@
+# =====================================================================
+# FestiveX — Local Docker Compose (two-service mode)
+#
+# Usage:
+#   cd infra && docker compose up --build
+#   Open http://localhost:3000
+# =====================================================================
+
 services:
   backend:
     build:
       context: ..
       dockerfile: infra/Dockerfile.backend
-    container_name: optimflow-backend
+    container_name: festivex-backend
     environment:
-      OPTIMFLOW_JWT_SECRET: ${OPTIMFLOW_JWT_SECRET:-dev-secret-change-me}
+      FESTIVEX_JWT_SECRET: ${FESTIVEX_JWT_SECRET:-festivex-dev-secret-2026}
+      FESTIVEX_DEMO_MODE: "1"
+      FESTIVEX_CORS_ORIGINS: "http://localhost:3000,http://frontend:3000"
       GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-}
     ports:
       - "8000:8000"
     healthcheck:
@@ -19,10 +30,14 @@ services:
     build:
       context: ..
       dockerfile: infra/Dockerfile.frontend
-    container_name: optimflow-frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://backend:8000
+        NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
+    container_name: festivex-frontend
     environment:
       NEXT_PUBLIC_API_URL: http://backend:8000
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
       - "3000:3000"

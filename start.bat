@@ -1,6 +1,6 @@
 @echo off
 REM =====================================================================
-REM OptimFlow launcher -- one tab for backend, one for frontend.
+REM FestiveX launcher -- one tab for backend, one for frontend.
 REM First run: create .venv, install deps, npm install.
 REM Every run: open a Windows Terminal window with two tabs.
 REM =====================================================================
@@ -43,18 +43,18 @@ REM --- launch ------------------------------------------------------------
 where wt >nul 2>&1
 if errorlevel 1 goto two_windows
 
-echo [OptimFlow] Launching Windows Terminal with two tabs...
-start "" wt -w 0 new-tab --title "OptimFlow Backend" cmd /k "%BACKEND_CMD%" \; new-tab --title "OptimFlow Frontend" cmd /k "%FRONTEND_CMD%"
+echo [FestiveX] Launching Windows Terminal with two tabs...
+start "" wt -w 0 new-tab --title "FestiveX Backend" cmd /k "%BACKEND_CMD%" \; new-tab --title "FestiveX Frontend" cmd /k "%FRONTEND_CMD%"
 goto done
 
 :two_windows
-echo [OptimFlow] Windows Terminal not found -- opening two separate windows.
-start "OptimFlow Backend"  cmd /k "%BACKEND_CMD%"
-start "OptimFlow Frontend" cmd /k "%FRONTEND_CMD%"
+echo [FestiveX] Windows Terminal not found -- opening two separate windows.
+start "FestiveX Backend"  cmd /k "%BACKEND_CMD%"
+start "FestiveX Frontend" cmd /k "%FRONTEND_CMD%"
 
 :done
 echo.
-echo [OptimFlow] Running.
+echo [FestiveX] Running.
 echo   Attendee map    : http://localhost:3000
 echo   Concierge chat  : http://localhost:3000/chat
 echo   Ops console     : http://localhost:3000/ops      ops / ops-demo
@@ -68,20 +68,20 @@ REM helpers
 REM =====================================================================
 
 :setup_venv
-echo [OptimFlow] Creating .venv ...
+echo [FestiveX] Creating .venv ...
 py -3 -m venv "%ROOT%.venv"
 if errorlevel 1 (
-    echo [OptimFlow] Failed to create venv.
+    echo [FestiveX] Failed to create venv.
     exit /b 1
 )
 exit /b 0
 
 :install_pip_deps
-echo [OptimFlow] Installing Python dependencies, one-time step...
+echo [FestiveX] Installing Python dependencies, one-time step...
 "%ROOT%.venv\Scripts\python.exe" -m pip install --upgrade pip
 "%ROOT%.venv\Scripts\python.exe" -m pip install -r "%ROOT%backend\requirements.txt"
 if errorlevel 1 (
-    echo [OptimFlow] pip install failed.
+    echo [FestiveX] pip install failed.
     exit /b 1
 )
 REM write sentinel marker so we don't reinstall every run.
@@ -89,21 +89,21 @@ REM write sentinel marker so we don't reinstall every run.
 exit /b 0
 
 :setup_node
-echo [OptimFlow] Running npm install ...
+echo [FestiveX] Running npm install ...
 pushd "%ROOT%frontend"
 call npm install
 set "NPM_RC=%ERRORLEVEL%"
 popd
 if not "%NPM_RC%"=="0" (
-    echo [OptimFlow] npm install failed.
+    echo [FestiveX] npm install failed.
     exit /b 1
 )
 exit /b 0
 
 :no_py
-echo [OptimFlow] ERROR: 'py' launcher not found. Install Python 3.11+ from python.org.
+echo [FestiveX] ERROR: 'py' launcher not found. Install Python 3.11+ from python.org.
 exit /b 1
 
 :no_npm
-echo [OptimFlow] ERROR: npm not found. Install Node.js 20+ from nodejs.org.
+echo [FestiveX] ERROR: npm not found. Install Node.js 20+ from nodejs.org.
 exit /b 1
