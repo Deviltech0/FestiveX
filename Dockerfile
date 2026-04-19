@@ -2,19 +2,12 @@
 # FestiveX — Cloud Run Dockerfile (single-service deployment)
 #
 # Builds BOTH the Python backend (FastAPI/Uvicorn) and the Next.js
-# frontend into one container. A startup script launches both
-# processes, with the frontend proxying /api/* and /ws to the backend.
+# frontend into one container.
 #
-# Build:
-#   docker build -t festivex .
+# Build:   docker build -t festivex .
+# Run:     docker run -p 8080:8080 -e GOOGLE_API_KEY=<key> festivex
 #
-# Run locally:
-#   docker run -p 8080:8080 \
-#     -e GOOGLE_API_KEY=<key> \
-#     -e FESTIVEX_DEMO_MODE=1 \
-#     festivex
-#
-# Cloud Run will inject PORT automatically (defaults to 8080).
+# Cloud Run injects PORT (defaults to 8080).
 # =====================================================================
 
 # ---------- Stage 1: Frontend build -----------------------------------
@@ -26,7 +19,6 @@ RUN npm ci --prefer-offline || npm install
 
 COPY frontend/ ./
 
-# NEXT_PUBLIC_* are baked in at build time.
 ARG NEXT_PUBLIC_API_URL=""
 ARG NEXT_PUBLIC_WS_URL=""
 ARG NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=""
@@ -39,7 +31,7 @@ RUN npm run build
 # ---------- Stage 2: Final runtime image ------------------------------
 FROM python:3.11-slim
 
-# Install Node.js 20 (needed to run `next start`)
+# Install Node.js 20 for `next start`
 RUN apt-get update && \
     apt-get install -y --no-install-recommends curl ca-certificates && \
     curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
@@ -54,36 +46,36 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# ── Python dependencies ──
+# Python dependencies
 COPY backend/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
-# ── Application code ──
+# Application code
 COPY backend/ ./backend/
 COPY pyproject.toml ./pyproject.toml
 
-# ── Frontend build output ──
+# Frontend build output
 COPY --from=frontend-builder /app/frontend/.next          ./frontend/.next
 COPY --from=frontend-builder /app/frontend/node_modules    ./frontend/node_modules
 COPY --from=frontend-builder /app/frontend/package.json    ./frontend/package.json
 COPY --from=frontend-builder /app/frontend/public          ./frontend/public
 COPY --from=frontend-builder /app/frontend/next.config.mjs ./frontend/next.config.mjs
 
-# ── Default environment ──
+# Default environment
 ENV FESTIVEX_DEMO_MODE=1 \
     FESTIVEX_LOG_LEVEL=INFO \
     FESTIVEX_DISABLE_METRICS=1 \
-    FESTIVEX_DISABLE_BIGQUERY=1
-
-# Cloud Run injects PORT (default 8080). We run:
-#   - Backend on 8000 (internal)
-#   - Frontend on $PORT (external), proxying /api/* -> backend via next.config.mjs
-ENV PORT=8080
-
-# ── Startup script ──
-# IMPORTANT: strip Windows CRLF line endings so /bin/sh doesn't choke
-COPY start-docker.sh /app/start-docker.sh
-RUN sed -i 's/\r$//' /app/start-docker.sh && chmod +x /app/start-docker.sh
+    FESTIVEX_DISABLE_BIGQUERY=1 \
+    PORT=8080
 
 EXPOSE 8080
-CMD ["/app/start-docker.sh"]
+
+# Single-line startup: backend in background, frontend in foreground on $PORT.
+# Frontend runs in foreground so Cloud Run sees it listening immediately.
+# The `next start` binary is at node_modules/next/dist/bin/next (JS file).
+CMD sh -c '\
+  export FESTIVEX_CORS_ORIGINS="http://localhost:${PORT},http://127.0.0.1:${PORT}" && \
+  export NEXT_PUBLIC_API_URL="http://localhost:8000" && \
+  uvicorn backend.main:app --host 0.0.0.0 --port 8000 & \
+  cd /app/frontend && \
+  node node_modules/next/dist/bin/next start -p ${PORT}'
