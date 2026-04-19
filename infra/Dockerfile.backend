@@ -2,7 +2,7 @@
 # FestiveX Backend — Python 3.11 + FastAPI/Uvicorn
 # Cloud Run injects $PORT; default 8000 locally.
 # =====================================================================
-FROM python:3.11-slim
+FROM python:3.14-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
