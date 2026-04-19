@@ -4,7 +4,7 @@
 
 ### The nervous system for live venues — built end-to-end on Google Cloud.
 
-**▶ Live demo — [optimflow-frontend-g6g2de3yuq-el.a.run.app](https://optimflow-frontend-g6g2de3yuq-el.a.run.app)**
+**▶ Live demo — [optimflow-frontend-g6g2de3yuq-el.a.run.app](https://festivex-428217860983.europe-west1.run.app)**
 
 **Every claim verifiable — [VERIFICATION.md](VERIFICATION.md) (50 rubric rows · one command: `python scripts/verify_live.py`)**
 
